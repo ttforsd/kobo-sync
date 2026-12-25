@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.progress') }} · Kobo Sync{% endblock %}
+{% block content %}
+<section class="page-head">
+  <h1>{{ t('nav.progress') }}</h1>
+  <p class="muted">{{ t('progress.lead') }}</p>
+</section>
+
+{% if active_tasks %}
+<div class="task-list">
+  {% for book in active_tasks %}
+  <article class="task-card" data-book-id="{{ book.id }}">
+    <div class="task-main">
+      <h2>{{ book.title }}</h2>
+      <p class="author">{{ book.author }}</p>
+      <p>
+        <span class="badge status-{{ book.status }}">{{ book.status_label }}</span>
+        {% if book.status == 'error' and book.error_message %}
+          <span class="err">{{ book.error_message }}</span>
+        {% endif %}
+        {% if book.status == 'waiting_challenge' and book.error_message %}
+          <span class="err">{{ book.error_message }}</span>
+        {% endif %}
+      </p>
+      <div class="progress-row">
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ book.task_progress_pct }}">
+          <div class="progress-fill" style="width: {{ book.task_progress_pct }}%"></div>
+        </div>
+        <span class="progress-text">{{ book.task_progress_pct }}%</span>
+      </div>
+      <p class="stats">
+        {{ t('progress.chapters') }}: {{ book.chapter_count }}{% if book.total_chapters_found %} / {{ book.total_chapters_found }}{% endif %}
+        · {{ t('progress.checked') }}: {{ book.last_checked_at or '—' }}
+      </p>
+    </div>
+    <div class="actions">
+      <form method="post" action="/books/{{ book.id }}/refresh">
+        <input type="hidden" name="next" value="/progress">
+        <button type="submit">{% if book.status == 'waiting_challenge' %}{{ t('progress.retry') }}{% else %}{{ t('progress.refresh') }}{% endif %}</button>
+      </form>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<section class="panel empty-state">
+  <p class="empty">{{ t('progress.empty') }}</p>
+  <div class="quick-actions">
+    <a class="button" href="/add">{{ t('nav.add') }}</a>
+    <a class="button secondary" href="/library">{{ t('home.open_library') }}</a>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

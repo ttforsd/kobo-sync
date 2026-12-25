@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.library') }} · Kobo Sync{% endblock %}
+{% block content %}
+<section class="page-head page-head-row">
+  <div>
+    <h1>{{ t('nav.library') }}</h1>
+    <p class="muted">{{ t('library.count', n=books|length) }}</p>
+  </div>
+  <a class="button" href="/add">{{ t('nav.add') }}</a>
+</section>
+
+{% if not books %}
+  <section class="panel empty-state">
+    <p class="empty">{{ t('library.empty') }}</p>
+    <a class="button" href="/add">{{ t('library.add_first') }}</a>
+  </section>
+{% else %}
+<nav class="library-filters" aria-label="{{ t('library.filter_label') }}">
+  <a href="/library" class="filter-tab {% if library_filter == 'all' %}active{% endif %}">
+    {{ t('library.filter_all') }} <span class="filter-count">{{ library_counts.all }}</span>
+  </a>
+  <a href="/library?filter=ready" class="filter-tab {% if library_filter == 'ready' %}active{% endif %}">
+    {{ t('library.filter_ready') }} <span class="filter-count">{{ library_counts.ready }}</span>
+  </a>
+  <a href="/library?filter=preparing" class="filter-tab {% if library_filter == 'preparing' %}active{% endif %}">
+    {{ t('library.filter_preparing') }} <span class="filter-count">{{ library_counts.preparing }}</span>
+  </a>
+  <a href="/library?filter=attention" class="filter-tab {% if library_filter == 'attention' %}active{% endif %}">
+    {{ t('library.filter_attention') }} <span class="filter-count">{{ library_counts.attention }}</span>
+  </a>
+</nav>
+
+{% if library_books %}
+<section class="library">
+  {% for book in library_books %}
+  <article class="book-card" data-book-id="{{ book.id }}">
+    <div class="cover">
+      {% if book.cover_url %}
+        <img src="{{ book.cover_url }}" alt="{{ book.title }}">
+      {% else %}
+        <div class="no-cover">{{ t('library.no_cover') }}</div>
+      {% endif %}
+    </div>
+    <div class="info">
+      <div class="book-card-head">
+        <h2>{{ book.title }}</h2>
+        <span class="badge status-{{ book.status }}">{{ book.status_label }}</span>
+      </div>
+      <p class="author">{{ book.author }} · <a class="source-link" href="{{ book.source_url }}" target="_blank" rel="noopener noreferrer">twbook.cc ↗</a></p>
+      {% if book.needs_attention and book.error_message %}
+        <p class="err">{{ book.error_message }}</p>
+      {% endif %}
+      {% if book.is_ready %}
+      <div class="progress-row library-progress" title="{{ t('library.progress') }}">
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ book.reading_progress_pct }}">
+          <div class="progress-fill" style="width: {{ book.reading_progress_pct }}%"></div>
+        </div>
+        <span class="progress-text">{{ book.progress_display }}</span>
+      </div>
+      {% else %}
+      <div class="progress-row library-progress">
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ book.task_progress_pct }}">
+          <div class="progress-fill task" style="width: {{ book.task_progress_pct }}%"></div>
+        </div>
+        <span class="progress-text">{{ book.task_progress_pct }}%</span>
+      </div>
+      {% endif %}
+      <p class="stats">
+        {{ t('library.chapters') }}: {{ book.chapter_count }}{% if book.total_chapters_found %} / {{ book.total_chapters_found }}{% endif %}
+        {% if book.is_ready %} · {{ t('library.progress') }}: {{ book.progress_display }}{% endif %}
+      </p>
+      <p class="timestamps">
+        {{ t('library.updated') }}: {{ book.last_updated_at or '—' }}
+      </p>
+      <div class="actions">
+        {% if book.download_url %}
+          <a class="button" href="{{ book.download_url }}">{{ t('library.download') }}</a>
+        {% else %}
+          <span class="button disabled" aria-disabled="true">{{ t('library.download') }}</span>
+        {% endif %}
+        <form method="post" action="/books/{{ book.id }}/refresh">
+          <input type="hidden" name="next" value="/library">
+          <button type="submit" class="secondary">{% if book.status == 'waiting_challenge' %}{{ t('progress.retry') }}{% else %}{{ t('progress.refresh') }}{% endif %}</button>
+        </form>
+        <form method="post" action="/books/{{ book.id }}/delete" data-confirm="{{ t('library.confirm_delete') }}">
+          <input type="hidden" name="next" value="/library">
+          <button type="submit" class="danger">{{ t('library.delete') }}</button>
+        </form>
+      </div>
+    </div>
+  </article>
+  {% endfor %}
+</section>
+{% else %}
+<section class="panel empty-state">
+  <p class="empty">{{ t('library.empty_filter') }}</p>
+  <a class="button secondary" href="/library">{{ t('library.filter_all') }}</a>
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}

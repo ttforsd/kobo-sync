@@ -1,0 +1,274 @@
+{% extends "base.html" %}
+{% block title %}{{ t('admin.title') }} · Kobo Sync{% endblock %}
+{% block content %}
+<section class="page-head">
+  <h1>{{ t('admin.title') }}</h1>
+  <p class="muted">{{ t('admin.lead') }}</p>
+</section>
+
+<div class="stats-grid admin-stats-grid">
+  <div class="stat-card">
+    <span class="stat-value">{{ users|length }}</span>
+    <span class="stat-label">{{ t('admin.users') }}</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-value">{{ global_book_count }}</span>
+    <span class="stat-label">{{ t('admin.books_across_users') }}</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-value">{{ global_membership_count }}</span>
+    <span class="stat-label">{{ t('admin.active_memberships') }}</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-value">{{ global_ready_count }}</span>
+    <span class="stat-label">{{ t('admin.ready_books') }}</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-value">{{ global_queue_count }}</span>
+    <span class="stat-label">{{ t('admin.preparing_books') }}</span>
+  </div>
+  <div class="stat-card {% if global_waiting_count or global_error_count %}attention{% endif %}">
+    <span class="stat-value">{{ global_waiting_count + global_error_count }}</span>
+    <span class="stat-label">{{ t('admin.global_attention') }}</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-value">{{ global_chapter_count }}</span>
+    <span class="stat-label">{{ t('admin.total_chapters') }}</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-value">{{ global_download_count }}</span>
+    <span class="stat-label">{{ t('admin.total_downloads') }}</span>
+  </div>
+</div>
+
+<section class="panel">
+  <h2>{{ t('admin.create_user') }}</h2>
+  <form method="post" action="/admin/users" class="admin-create-form">
+    <input name="username" type="text" placeholder="{{ t('admin.username_placeholder') }}" aria-label="{{ t('admin.username_placeholder') }}" required minlength="2" maxlength="50">
+    <input name="password" type="password" placeholder="{{ t('admin.password_placeholder') }}" aria-label="{{ t('admin.password_placeholder') }}" required minlength="4">
+    <label class="checkbox-label"><input type="checkbox" name="is_admin" value="1"> {{ t('admin.admin_checkbox') }}</label>
+    <button type="submit">{{ t('admin.create_button') }}</button>
+  </form>
+</section>
+
+<section class="panel">
+  <h2>{{ t('admin.users_title') }}</h2>
+  <div class="admin-users">
+  {% for u in users %}
+    <article class="admin-user">
+      <div class="admin-user-head">
+        <strong>{{ u.username }}</strong>
+        {% if u.is_admin %}<span class="badge status-ready">{{ t('admin.role_admin') }}</span>{% else %}<span class="badge">{{ t('admin.role_user') }}</span>{% endif %}
+        <span class="muted">{{ t('admin.user_meta', n=u.book_count, created=u.created_at) }}</span>
+      </div>
+      <p class="kobo-endpoint">
+        {{ t('admin.endpoint') }}
+        <code class="endpoint-code">{{ u.kobo_endpoint }}</code>
+      </p>
+      <p class="sync-line">
+        {{ t('admin.col_last_sync') }}:
+        {% if u.last_sync %}
+          {{ u.last_sync.occurred_at }}{% if u.last_sync_device_label %} · {{ u.last_sync_device_label }}{% endif %}{% if u.last_sync_ip %} · {{ u.last_sync_ip }}{% endif %} — {{ u.last_sync_summary }}
+        {% else %}
+          {{ t('admin.never') }}
+        {% endif %}
+      </p>
+      <div class="admin-user-actions">
+        <form method="post" action="/admin/users/{{ u.id }}/password" class="inline-form">
+          <input name="new_password" type="password" placeholder="{{ t('admin.new_password_placeholder') }}" aria-label="{{ t('admin.new_password_placeholder') }} {{ u.username }}" required minlength="4">
+          <button type="submit" class="small">{{ t('admin.set_password') }}</button>
+        </form>
+        <form method="post" action="/admin/users/{{ u.id }}/token">
+          <button type="submit" class="small secondary">{{ t('admin.regenerate_token') }}</button>
+        </form>
+        {% if u.id != current_user.id %}
+        <form method="post" action="/admin/users/{{ u.id }}/role">
+          <button type="submit" class="small secondary">{% if u.is_admin %}{{ t('admin.make_user') }}{% else %}{{ t('admin.make_admin') }}{% endif %}</button>
+        </form>
+        <form method="post" action="/admin/users/{{ u.id }}/delete" data-confirm="{{ t('admin.confirm_delete_user') }}">
+          <button type="submit" class="small danger">{{ t('admin.delete_user') }}</button>
+        </form>
+        {% endif %}
+      </div>
+      <form method="post" action="/admin/users/{{ u.id }}/token/custom" class="inline-form token-form"
+            data-confirm="{{ t('admin.confirm_set_token', username=u.username) }}">
+        <input name="token" type="text" placeholder="{{ t('admin.custom_token_placeholder') }}"
+               aria-label="{{ t('admin.custom_token_label') }} {{ u.username }}"
+               required minlength="8" maxlength="128" pattern="[A-Za-z0-9_\-]{8,128}"
+               autocomplete="off" spellcheck="false">
+        <button type="submit" class="small secondary">{{ t('admin.custom_token_button') }}</button>
+      </form>
+      <p class="token-warning">{{ t('admin.custom_token_warning') }}</p>
+    </article>
+  {% endfor %}
+  </div>
+</section>
+
+<section class="panel">
+  <h2>{{ t('admin.sync_status_title') }}</h2>
+  <div class="table-wrap">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>{{ t('admin.col_user') }}</th>
+          <th>{{ t('admin.col_last_sync') }}</th>
+          <th>{{ t('admin.col_last_activity') }}</th>
+          <th>{{ t('admin.col_device') }}</th>
+          <th>{{ t('admin.col_ip') }}</th>
+          <th>{{ t('admin.col_details') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for u in users %}
+        <tr>
+          <td>{{ u.username }}</td>
+          <td>{{ u.last_sync.occurred_at if u.last_sync else t('admin.never') }}</td>
+          <td>{% if u.last_event %}{{ u.last_event.occurred_at }} · {{ t('event.' ~ u.last_event.event_type) }}{% else %}—{% endif %}</td>
+          <td>{{ u.last_sync_device_label or '—' }}</td>
+          <td>{{ u.last_sync_ip or '—' }}</td>
+          <td>{{ u.last_sync_summary or '—' }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>{{ t('admin.all_books', count=global_book_count) }}</h2>
+  {% if all_books %}
+  <div class="table-wrap">
+    <table class="admin-table">
+      <thead>
+        <tr><th>{{ t('admin.col_title') }}</th><th>{{ t('admin.col_owner') }}</th><th>{{ t('admin.col_status') }}</th><th>{{ t('admin.col_chapters') }}</th><th>{{ t('admin.col_members') }}</th><th>{{ t('admin.col_downloads') }}</th><th>{{ t('admin.col_actions') }}</th></tr>
+      </thead>
+      <tbody>
+      {% for b in all_books %}
+        <tr>
+          <td>
+            <a href="{{ b.source_url }}" target="_blank" rel="noopener noreferrer">{{ b.title }}</a>
+          </td>
+          <td>{% if b.owner_username %}{{ b.owner_username }}{% else %}<span class="muted">{{ t('admin.no_owners') }}</span>{% endif %}</td>
+          <td><span class="badge status-{{ b.status }}">{{ b.status_label }}</span></td>
+          <td>{{ b.chapter_count }}{% if b.total_chapters_found %} / {{ b.total_chapters_found }}{% endif %}</td>
+          <td>{{ b.active_members }}{% if b.total_members != b.active_members %} / {{ b.total_members }}{% endif %}</td>
+          <td>{{ b.download_count }}</td>
+          <td>
+            <div class="admin-row-actions">
+              {% if b.can_download %}
+                <a class="button small" href="/admin/books/{{ b.id }}/download">{{ t('admin.download_book') }}</a>
+              {% else %}
+                <span class="muted">—</span>
+              {% endif %}
+              <form method="post" action="/admin/books/{{ b.id }}/delete"
+                    data-confirm="{{ t('admin.confirm_delete_book', title=b.title) }}">
+                <button type="submit" class="small danger">{{ t('admin.delete_book') }}</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="empty">{{ t('admin.empty') }}</p>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <h2>{{ t('admin.sync_activity_title') }}</h2>
+  {% if sync_events %}
+  <div class="table-wrap">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>{{ t('admin.col_last_activity') }}</th>
+          <th>{{ t('admin.col_user') }}</th>
+          <th>{{ t('admin.col_event') }}</th>
+          <th>{{ t('admin.col_details') }}</th>
+          <th>{{ t('admin.col_ip') }}</th>
+          <th>{{ t('admin.col_device') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for ev in sync_events %}
+        <tr>
+          <td class="nowrap">{{ ev.occurred_at }}</td>
+          <td>{{ ev.username or '—' }}</td>
+          <td>{{ t(ev.event_key) if t(ev.event_key) != ev.event_key else ev.event_type }}</td>
+          <td>{{ ev.summary }}</td>
+          <td>{{ ev.ip or '—' }}</td>
+          <td>
+            {% if ev.device_label %}{{ ev.device_label }}
+            {% elif ev.user_agent %}<span title="{{ ev.user_agent }}">{{ ev.user_agent[:64] }}{% if ev.user_agent|length > 64 %}…{% endif %}</span>
+            {% else %}—{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="empty">{{ t('admin.sync_activity_empty') }}</p>
+  {% endif %}
+</section>
+
+<section class="panel" id="settings">
+  <h2>{{ t('admin.settings_title') }}</h2>
+  <p class="muted">{{ t('admin.interval_help') }}</p>
+  <form method="post" action="/admin/settings/interval" class="admin-create-form settings-form">
+    <label class="checkbox-label" for="interval-minutes">{{ t('admin.interval_label') }}</label>
+    <input id="interval-minutes" name="minutes" type="number" min="{{ 1 }}" max="{{ 10080 }}" step="1"
+           value="{{ diagnostics.check_interval_minutes }}" required>
+    <span class="muted">{{ t('admin.interval_unit') }}</span>
+    <button type="submit">{{ t('admin.save') }}</button>
+  </form>
+</section>
+
+<section class="panel">
+  <h2>{{ t('admin.diag_title') }}</h2>
+  <dl class="diag-grid">
+    <dt>{{ t('admin.diag_server_time') }}</dt>
+    <dd>{{ diagnostics.server_time }}</dd>
+    <dt>{{ t('admin.diag_instance_id') }}</dt>
+    <dd><code>{{ diagnostics.stats.instance_id }}</code></dd>
+    <dt>{{ t('admin.diag_change_seq') }}</dt>
+    <dd>{{ diagnostics.stats.change_seq }}</dd>
+    <dt>{{ t('admin.diag_users') }}</dt>
+    <dd>{{ diagnostics.stats.users }} ({{ t('admin.diag_sessions', n=diagnostics.stats.sessions) }})</dd>
+    <dt>{{ t('admin.diag_books') }}</dt>
+    <dd>{{ diagnostics.stats.books_active }}</dd>
+    <dt>{{ t('admin.diag_memberships') }}</dt>
+    <dd>{{ diagnostics.stats.memberships_active }} / {{ diagnostics.stats.books_deleted }}</dd>
+    <dt>{{ t('admin.diag_unbuilt') }}</dt>
+    <dd>{{ diagnostics.stats.books_unbuilt }}</dd>
+    <dt>{{ t('admin.diag_chapters') }}</dt>
+    <dd>{{ diagnostics.stats.chapters }}</dd>
+    <dt>{{ t('admin.diag_downloads') }}</dt>
+    <dd>{{ diagnostics.stats.downloads }} ({{ diagnostics.stats.admin_downloads }} {{ t('event.admin_download') }})</dd>
+    <dt>{{ t('admin.diag_reading_states') }}</dt>
+    <dd>{{ diagnostics.stats.reading_states }}</dd>
+    <dt>{{ t('admin.diag_sync_events') }}</dt>
+    <dd>{{ diagnostics.stats.sync_events }}</dd>
+    <dt>{{ t('admin.diag_db') }}</dt>
+    <dd><code>{{ diagnostics.db_path }}</code> · {{ diagnostics.db_size }} · {{ t('admin.diag_wal') }} {{ diagnostics.wal_size }}</dd>
+    <dt>{{ t('admin.diag_books_store') }}</dt>
+    <dd>{{ t('admin.diag_files_size', files=diagnostics.books_files, size=diagnostics.books_size) }} · <code>{{ diagnostics.books_path }}</code></dd>
+    <dt>{{ t('admin.diag_covers_store') }}</dt>
+    <dd>{{ t('admin.diag_files_size', files=diagnostics.covers_files, size=diagnostics.covers_size) }} · <code>{{ diagnostics.covers_path }}</code></dd>
+    <dt>{{ t('admin.diag_scheduler') }}</dt>
+    <dd>{{ diagnostics.next_run }} · {{ t('admin.diag_check_interval') }}: {{ t('admin.diag_minutes', n=diagnostics.check_interval_minutes) }}</dd>
+    <dt>{{ t('admin.diag_worker') }}</dt>
+    <dd>{{ diagnostics.worker_state }} · {{ t('admin.diag_queue', pending=diagnostics.worker.pending, active=diagnostics.worker.active) }}</dd>
+    <dt>{{ t('admin.diag_fetch_mode') }}</dt>
+    <dd><code>{{ diagnostics.fetch_mode }}</code></dd>
+    <dt>{{ t('admin.diag_browser_profile') }}</dt>
+    <dd><code>{{ diagnostics.browser_profile_dir }}</code></dd>
+    <dt>{{ t('admin.diag_public_base') }}</dt>
+    <dd>{{ diagnostics.public_base_url }}</dd>
+    <dt>{{ t('admin.diag_proxy_kobo') }}</dt>
+    <dd>{{ diagnostics.proxy_official_kobo }}</dd>
+  </dl>
+</section>
+{% endblock %}

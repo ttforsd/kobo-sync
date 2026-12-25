@@ -221,3 +221,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local browser/tooling cache (Playwright Chromium, Xvfb libs, profile/cookies)
+.local/
+spec.md
+data/

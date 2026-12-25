@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="{{ html_lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Kobo Sync{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">Kobo Sync</a>
+      <nav class="navbar" aria-label="{{ t('nav.main_label') }}">
+        <a href="/" class="nav-link {% if active_page == 'home' %}active{% endif %}">{{ t('nav.home') }}</a>
+        <a href="/add" class="nav-link {% if active_page == 'add' %}active{% endif %}">{{ t('nav.add') }}</a>
+        <a href="/progress" class="nav-link {% if active_page == 'progress' %}active{% endif %}">
+          {{ t('nav.progress') }}{% if queue_count %}<span class="nav-badge">{{ queue_count }}</span>{% endif %}
+        </a>
+        <a href="/library" class="nav-link {% if active_page == 'library' %}active{% endif %}">
+          {{ t('nav.library') }}{% if books %}<span class="nav-count">{{ books|length }}</span>{% endif %}
+        </a>
+      </nav>
+      <div class="topbar-right">
+        <a class="lang-toggle" href="/lang/{{ alt_lang }}?next={{ request.url.path | urlencode }}"
+           title="{{ t('lang.switch_aria') }}" aria-label="{{ t('lang.switch_aria') }}"
+           lang="{{ 'zh-HK' if alt_lang == 'zh-HK' else 'en' }}">{{ t('lang.switch') }}</a>
+        {% if current_user %}
+        <div class="user-area">
+          <span class="username">{{ current_user.username }}</span>
+          <form method="post" action="/logout">
+            <button class="logout-btn" type="submit">{{ t('nav.logout') }}</button>
+          </form>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    <div class="statusbar">
+      {{ t('status.next_check') }}: <span>{{ next_run }}</span> ·
+      {{ t('status.kobo_endpoint') }}: <code>{{ endpoint_path }}</code>
+    </div>
+  </header>
+
+  {% if active_page != 'add' %}
+  <div class="quick-add-bar">
+    <form method="post" action="/books" class="quick-add-form">
+      <input type="hidden" name="next" value="{{ '/library' if active_page == 'add' else request.url.path }}">
+      <input type="url" name="url" placeholder="{{ t('quickadd.placeholder') }}" aria-label="{{ t('quickadd.aria') }}" required>
+      <button type="submit">{{ t('quickadd.button') }}</button>
+    </form>
+  </div>
+  {% endif %}
+
+  {% if waiting_count %}
+  <div class="banner-area">
+    <div class="banner warning">
+      {{ t('banner.challenge_html') | safe }}
+    </div>
+  </div>
+  {% endif %}
+  {% if message or error %}
+  <div class="banner-area">
+    {% if message %}<div class="banner ok">{{ message }}</div>{% endif %}
+    {% if error %}<div class="banner error">{{ error }}</div>{% endif %}
+  </div>
+  {% endif %}
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>

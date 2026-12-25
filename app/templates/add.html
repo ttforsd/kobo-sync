@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.add') }} · Kobo Sync{% endblock %}
+{% block content %}
+<section class="page-head">
+  <h1>{{ t('nav.add') }}</h1>
+  <p class="muted">{{ t('add.lead') }}</p>
+</section>
+
+<section class="panel">
+  <form method="post" action="/books" class="add-form">
+    <label for="add-url">{{ t('add.url_label') }}</label>
+    <div class="add-row">
+      <input id="add-url" type="url" name="url" placeholder="{{ t('quickadd.placeholder') }}" aria-label="{{ t('quickadd.aria') }}" required autofocus>
+      <button type="submit">{{ t('quickadd.button') }}</button>
+    </div>
+    <input type="hidden" name="next" value="/library">
+    <p class="hint">{{ t('add.hint') }}</p>
+  </form>
+</section>
+
+<section class="panel">
+  <h2>{{ t('add.steps_title') }}</h2>
+  <ol class="steps">
+    <li>{{ t('add.step1') }}</li>
+    <li>{{ t('add.step2') }}</li>
+    <li>{{ t('add.step3') }}</li>
+  </ol>
+</section>
+
+<section class="panel">
+  <h2>{{ t('add.notes_title') }}</h2>
+  <ul class="steps">
+    <li>{{ t('add.note1') }}</li>
+    <li>{{ t('add.note2') }}</li>
+    <li>{{ t('add.note3_html') | safe }}</li>
+  </ul>
+</section>
+{% endblock %}

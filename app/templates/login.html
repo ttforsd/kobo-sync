@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="{{ html_lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ t('login.submit') }} · Kobo Sync</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="login-page">
+  <main class="login-wrap">
+    <div class="login-head">
+      <h1 class="brand">Kobo Sync</h1>
+      <a class="lang-toggle" href="/lang/{{ alt_lang }}?next={{ request.url.path | urlencode }}"
+         title="{{ t('lang.switch_aria') }}" aria-label="{{ t('lang.switch_aria') }}"
+         lang="{{ 'zh-HK' if alt_lang == 'zh-HK' else 'en' }}">{{ t('lang.switch') }}</a>
+    </div>
+    <p class="muted">{{ t('login.lead') }}</p>
+    {% if error_key %}<div class="banner error">{{ t(error_key) }}</div>{% endif %}
+    <form method="post" action="/login" class="panel login-form">
+      <input type="hidden" name="next" value="{{ next }}">
+      <label for="username">{{ t('login.username') }}</label>
+      <input id="username" name="username" type="text" autocomplete="username" required autofocus>
+      <label for="password">{{ t('login.password') }}</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+      <button type="submit">{{ t('login.submit') }}</button>
+    </form>
+  </main>
+</body>
+</html>

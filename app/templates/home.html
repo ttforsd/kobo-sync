@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.home') }} · Kobo Sync{% endblock %}
+{% block content %}
+<section class="page-head">
+  <h1>{{ t('nav.home') }}</h1>
+  <p class="muted">{{ t('home.lead') }}</p>
+</section>
+
+<div class="stats-grid">
+  <a class="stat-card" href="/library">
+    <span class="stat-value">{{ book_count }}</span>
+    <span class="stat-label">{{ t('home.books_in_library') }}</span>
+  </a>
+  <a class="stat-card" href="/library">
+    <span class="stat-value">{{ ready_count }}</span>
+    <span class="stat-label">{{ t('home.ready') }}</span>
+  </a>
+  <a class="stat-card" href="/progress">
+    <span class="stat-value">{{ queue_count }}</span>
+    <span class="stat-label">{{ t('home.in_queue') }}</span>
+  </a>
+  <a class="stat-card {% if attention_count %}attention{% endif %}" href="/progress">
+    <span class="stat-value">{{ attention_count }}</span>
+    <span class="stat-label">{{ t('home.attention') }}</span>
+  </a>
+</div>
+
+<div class="quick-actions">
+  <a class="button" href="/add">{{ t('home.add_book') }}</a>
+  <a class="button secondary" href="/progress">{{ t('home.view_progress') }}</a>
+  <a class="button secondary" href="/library">{{ t('home.open_library') }}</a>
+</div>
+
+<section class="panel">
+  <div class="panel-head">
+    <h2>{{ t('home.recent') }}</h2>
+    <a href="/library">{{ t('home.view_all') }}</a>
+  </div>
+  {% if recent_books %}
+    <ul class="recent-list">
+    {% for book in recent_books %}
+      <li>
+        <div class="recent-main">
+          <a href="/library" class="recent-title">{{ book.title }}</a>
+          <span class="author">{{ book.author }}</span>
+        </div>
+        <span class="badge status-{{ book.status }}">{{ book.status_label }}</span>
+      </li>
+    {% endfor %}
+    </ul>
+  {% else %}
+    <p class="empty">{{ t('home.empty') }} <a href="/add">{{ t('home.add_first') }}</a>.</p>
+  {% endif %}
+</section>
+{% endblock %}
